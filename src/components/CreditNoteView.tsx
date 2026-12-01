@@ -1,10 +1,13 @@
+import { relabeler } from "@/lib/custom-profiles";
 import { formatCents } from "@/lib/money";
 import type { SharedCreditNote } from "@/lib/types";
 import { DocumentActions } from "./DocumentActions";
 
 /** A credit note: what was credited, against which invoice or receipt, and how the money was settled
  * (taken off what was owed first, then refunded). Same look as StatementView. */
-export function CreditNoteView({ doc, token }: { doc: SharedCreditNote; token: string }) {
+export function CreditNoteView({ doc, token }: { doc: SharedCreditNote & { customProfiles?: string[] }; token: string }) {
+  // The business's own wording for this page's labels only, never the document's data.
+  const label = relabeler(doc.customProfiles);
   const money = (cents: number) => formatCents(cents, doc.currency);
 
   return (
@@ -28,7 +31,7 @@ export function CreditNoteView({ doc, token }: { doc: SharedCreditNote; token: s
             {new Date(doc.issuedAt).toLocaleDateString()}
           </p>
           <p className="text-right">
-            Against {doc.againstKind === "invoice" ? "Invoice" : "Receipt"}
+            Against {doc.againstKind === "invoice" ? label("Invoice") : "Receipt"}
             <br />
             <span className="font-bold text-navy">{doc.againstNumber ?? "-"}</span>
           </p>
@@ -67,7 +70,7 @@ export function CreditNoteView({ doc, token }: { doc: SharedCreditNote; token: s
           </div>
           {doc.invoiceBalanceCents !== null && (
             <div className="flex justify-between font-bold text-navy">
-              <span>Invoice Balance Now</span>
+              <span>{label("Invoice Balance Now")}</span>
               <span>{money(doc.invoiceBalanceCents)}</span>
             </div>
           )}

@@ -175,4 +175,8 @@ export type SharedCreditNote = {
   invoiceBalanceCents: number | null;
 };
 
-export type SharedResult = SharedDocument | SharedDeliveryNote | SharedStatement | SharedCreditNote;
+/** Every shared document also carries the business's custom profiles (lib/custom-profiles.ts), so the
+ * page shows the business's own wording for its labels (never for the document's data). */
+type WithProfiles = { customProfiles?: string[] };
+
+export type SharedResult = (SharedDocument | SharedDeliveryNote | SharedStatement | SharedCreditNote) & WithProfiles;

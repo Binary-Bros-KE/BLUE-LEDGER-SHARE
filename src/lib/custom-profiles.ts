@@ -1,0 +1,196 @@
+/**
+ * Custom profiles: a client's own wording and behaviour, switched on per business from the admin
+ * dashboard (Tenant.customProfiles holds the codes). Each profile is defined once, here, and this
+ * file is copied by hand into SERVER and APP (src/lib), DESKTOP (src/shared/lib) and NEXT/admin
+ * (src/lib): keep the copies identical. Nothing is hard-coded to a business: any tenant can be given
+ * any profile, and a business without one sees the app exactly as before.
+ */
+
+export type CustomProfile = {
+  code: string;
+  /** What the admin dashboard lists it as. */
+  label: string;
+  description: string;
+  /** Words shown differently on every screen, PDF, printout and message, as [usual, replacement] in
+   * their usual capitalisation. Plurals, UPPER/lower case and "a"/"an" follow automatically. A
+   * replacement must never contain its own usual word (the screens rewrite text repeatedly). */
+  terms: Array<[string, string]>;
+  /** The Main Store is listed on the Storefronts (locations) screen too, not only its own page. */
+  mainStoreInLocations?: boolean;
+};
+
+export const CUSTOM_PROFILES: readonly CustomProfile[] = [
+  {
+    code: "skylight-factory-001",
+    label: "SKYLIGHT - FACTORY CUSTOM - 001",
+    description:
+      "Main Store is called Factory and listed with the storefronts; invoices are called Customer Order Requests.",
+    terms: [
+      ["Main Store", "Factory"],
+      ["Invoice", "Customer Order Request"],
+    ],
+    mainStoreInLocations: true,
+  },
+];
+
+export function isCustomProfileCode(code: string): boolean {
+  return CUSTOM_PROFILES.some((profile) => profile.code === code);
+}
+
+/** The business's profiles, skipping codes this copy doesn't know (an app older than the profile). */
+export function activeProfiles(codes: readonly string[] | null | undefined): CustomProfile[] {
+  if (!codes || codes.length === 0) return [];
+  return CUSTOM_PROFILES.filter((profile) => codes.includes(profile.code));
+}
+
+export function hasProfileFeature(
+  codes: readonly string[] | null | undefined,
+  feature: "mainStoreInLocations",
+): boolean {
+  return activeProfiles(codes).some((profile) => profile[feature] === true);
+}
+
+export type Relabeler = (text: string) => string;
+
+export const NO_RELABEL: Relabeler = (text) => text;
+
+function pluralOf(word: string): string {
+  return /[^aeiou]y$/i.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** "Main Store" pattern that also matches "main  store" across a line break. */
+function wordsPattern(words: string): string {
+  return words.split(/\s+/).map(escapeRegExp).join("\\s+");
+}
+
+function matchCase(found: string, replacement: string): string {
+  const letters = found.replace(/[^A-Za-z]/g, "");
+  if (letters.length > 1 && letters === letters.toUpperCase()) return replacement.toUpperCase();
+  if (found[0] === found[0]?.toLowerCase()) return replacement.toLowerCase();
+  return replacement;
+}
+
+/**
+ * One function rewriting every term of the business's profiles in a piece of text: "Invoices" →
+ * "Customer Order Requests", "an invoice" → "a customer order request", "MAIN STORE" → "FACTORY".
+ * Whole words only ("INV-0001" and "invoiced" stay). NO_RELABEL when the business has no terms.
+ * Avoids lookbehind, which older iPhone Safari can't compile.
+ */
+export function relabeler(codes: readonly string[] | null | undefined): Relabeler {
+  const terms = activeProfiles(codes).flatMap((profile) => profile.terms);
+  if (terms.length === 0) return NO_RELABEL;
+  const rules = terms.map(([usual, replacement]) => ({
+    pattern: new RegExp(
+      `(^|[^\\w-])(?:(an?)(\\s+))?(${wordsPattern(pluralOf(usual))}|${wordsPattern(usual)})(?![\\w-])`,
+      "gi",
+    ),
+    plural: pluralOf(usual).toLowerCase(),
+    replacement,
+  }));
+  return (text) => {
+    if (!text) return text;
+    let result = text;
+    for (const rule of rules) {
+      result = result.replace(
+        rule.pattern,
+        (_match, before: string, article: string | undefined, space: string | undefined, found: string) => {
+          const isPlural = found.replace(/\s+/g, " ").toLowerCase() === rule.plural;
+          const word = matchCase(found, isPlural ? pluralOf(rule.replacement) : rule.replacement);
+          if (!article) return `${before}${word}`;
+          const fitting = /^[aeiou]/i.test(word) ? "an" : "a";
+          // "AN INVOICE" → "A CUSTOMER…", "An invoice" → "A customer…", "an invoice" → "a customer…".
+          const cased =
+            word === word.toUpperCase()
+              ? fitting.toUpperCase()
+              : /^[A-Z]/.test(article)
+                ? `${fitting[0]!.toUpperCase()}${fitting.slice(1)}`
+                : fitting;
+          return `${before}${cased}${space ?? " "}${word}`;
+        },
+      );
+    }
+    return result;
+  };
+}
+
+/** The software's own wording, generated from the source by scripts/relabel-phrases.mjs: exact
+ * phrases, and templates whose pieces sit around a value (`Invoice ${number}` → ["Invoice ", ""]). */
+export type SoftwarePhrases = { exact: readonly string[]; templates: readonly (readonly string[])[] };
+
+function keepOuterSpace(original: string, replaced: string): string {
+  return `${/^\s*/.exec(original)![0]}${replaced}${/\s*$/.exec(original)![0]}`;
+}
+
+/**
+ * Renames ONLY the software's own wording, never data: text is rewritten only when it is one of the
+ * software's phrases, and inside a template only the software's pieces change while the value
+ * (a customer, product or location name, a number) stays exactly as stored. A name a business typed,
+ * like "Main Store Ltd", is never a software phrase and is never touched. A message of several lines
+ * is matched line by line. NO_RELABEL for a business without terms.
+ */
+export function softwareRelabeler(codes: readonly string[] | null | undefined, phrases: SoftwarePhrases): Relabeler {
+  const relabel = relabeler(codes);
+  if (relabel === NO_RELABEL) return NO_RELABEL;
+  const exact = new Set(phrases.exact);
+  const termWords = new Set(
+    activeProfiles(codes)
+      .flatMap((profile) => profile.terms.flatMap(([usual]) => [usual, pluralOf(usual)]))
+      .flatMap((term) => term.toLowerCase().split(/\s+/))
+      .concat(["a", "an", "the"]),
+  );
+  const templates = phrases.templates.map((pieces) => ({
+    pieces,
+    pattern: new RegExp(`^${pieces.map((piece) => escapeRegExp(piece).replace(/ /g, "\\s+")).join("([\\s\\S]*?)")}$`),
+    // `Invoice ${number}` has no wording of its own beyond the term, so "Invoice book" (a product)
+    // would fit it too: such a template only matches a number or code ("INV-D2-0001", "12").
+    valuesOnly: (pieces.join(" ").toLowerCase().match(/[a-z]+/g) ?? []).every((word) => termWords.has(word)),
+  }));
+  const isValue = (text: string): boolean => /\d/.test(text) && !/[a-z]/.test(text);
+
+  function phrase(text: string): string | null {
+    const core = text.replace(/\s+/g, " ").trim();
+    if (!core) return null;
+    if (exact.has(core)) return keepOuterSpace(text, relabel(core));
+    for (const { pieces, pattern, valuesOnly } of templates) {
+      const match = pattern.exec(core);
+      if (!match || (valuesOnly && !match.slice(1).every((value) => isValue(value ?? "")))) continue;
+      let result = relabel(pieces[0] ?? "");
+      for (let i = 1; i < pieces.length; i += 1) result += `${match[i] ?? ""}${relabel(pieces[i] ?? "")}`;
+      return keepOuterSpace(text, result);
+    }
+    return null;
+  }
+
+  return (text) => {
+    if (!text || relabel(text) === text) return text;
+    const whole = phrase(text);
+    if (whole !== null) return whole;
+    if (!text.includes("\n")) return text;
+    return text
+      .split("\n")
+      .map((line) => phrase(line) ?? line)
+      .join("\n");
+  };
+}
+
+/** Relabels the text of an HTML document (PDFs, printouts), never its tags, styles or scripts. */
+export function relabelHtml(html: string, relabel: Relabeler): string {
+  if (relabel === NO_RELABEL) return html;
+  let insideOf: string | null = null;
+  return html.replace(/(<[^>]*>)|([^<]+)/g, (_part, tag: string | undefined, text: string | undefined) => {
+    if (tag !== undefined) {
+      const name = /^<\s*(\/?)\s*([a-zA-Z]+)/.exec(tag);
+      if (name) {
+        const tagName = name[2]!.toLowerCase();
+        if (!name[1] && (tagName === "style" || tagName === "script")) insideOf = tagName;
+        else if (name[1] && tagName === insideOf) insideOf = null;
+      }
+      return tag;
+    }
+    return insideOf ? text ?? "" : relabel(text ?? "");
+  });
+}

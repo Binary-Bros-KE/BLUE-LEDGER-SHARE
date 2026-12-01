@@ -1,3 +1,4 @@
+import { relabeler } from "@/lib/custom-profiles";
 import { formatCents } from "@/lib/money";
 import type { SharedStatement } from "@/lib/types";
 import { DocumentActions } from "./DocumentActions";
@@ -13,7 +14,9 @@ function formatStatus(status: string): string {
   return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export function StatementView({ doc, token }: { doc: SharedStatement; token: string }) {
+export function StatementView({ doc, token }: { doc: SharedStatement & { customProfiles?: string[] }; token: string }) {
+  // The business's own wording for this page's labels only, never the document's data.
+  const label = relabeler(doc.customProfiles);
   const money = (cents: number) => formatCents(cents, doc.currency);
   const availableCreditCents = doc.creditLimitCents !== null ? Math.max(0, doc.creditLimitCents - doc.totalOutstandingCents) : null;
 
@@ -57,7 +60,7 @@ export function StatementView({ doc, token }: { doc: SharedStatement; token: str
         <div className="my-3 border-t border-dashed border-navy/20" />
         <div className="space-y-3">
           {doc.invoices.length === 0 ? (
-            <p className="text-center text-xs text-navy/50">No outstanding invoices</p>
+            <p className="text-center text-xs text-navy/50">{label("No outstanding invoices")}</p>
           ) : (
             doc.invoices.map((invoice, index) => (
               <div key={invoice.id} className={index < doc.invoices.length - 1 ? "border-b border-dashed border-navy/10 pb-3" : ""}>
@@ -70,7 +73,7 @@ export function StatementView({ doc, token }: { doc: SharedStatement; token: str
                 <p className="text-xs text-navy/50">Due {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "-"}</p>
                 <div className="mt-1.5 space-y-0.5 text-xs">
                   <div className="flex justify-between text-navy/70">
-                    <span>Invoice Value</span>
+                    <span>{label("Invoice Value")}</span>
                     <span>{money(invoice.grandTotalCents)}</span>
                   </div>
                   <div className="flex justify-between text-navy/70">

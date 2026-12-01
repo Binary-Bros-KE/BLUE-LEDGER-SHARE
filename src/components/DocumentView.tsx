@@ -1,3 +1,4 @@
+import { relabeler } from "@/lib/custom-profiles";
 import { formatDocumentDate, formatDocumentDateTime } from "@/lib/date";
 import { groupItemsBySections } from "@/lib/document-sections";
 import { formatCents } from "@/lib/money";
@@ -27,7 +28,9 @@ function formatStatus(status: string): string {
   return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export function DocumentView({ doc, token }: { doc: SharedDocument; token: string }) {
+export function DocumentView({ doc, token }: { doc: SharedDocument & { customProfiles?: string[] }; token: string }) {
+  // The business's own wording for this page's labels only, never the document's data.
+  const label = relabeler(doc.customProfiles);
   const money = (cents: number | null) => (cents === null ? "-" : formatCents(cents, doc.currency));
   const status = doc.paymentStatus ?? doc.quotationStatus;
   const statusTone = status ? (STATUS_TONE[status] ?? "border-navy/30 text-navy/50") : null;
@@ -43,7 +46,7 @@ export function DocumentView({ doc, token }: { doc: SharedDocument; token: strin
         </div>
 
         <div className="my-3 flex items-center justify-between border-t border-dashed border-navy/20 pt-3">
-          <span className="text-xs font-extrabold tracking-wide uppercase">{DOCUMENT_KIND_LABEL[doc.documentKind]}</span>
+          <span className="text-xs font-extrabold tracking-wide uppercase">{label(DOCUMENT_KIND_LABEL[doc.documentKind])}</span>
           {status && statusTone && (
             <span className={`rounded-full border border-dashed px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${statusTone}`}>
               {formatStatus(status)}
@@ -52,7 +55,7 @@ export function DocumentView({ doc, token }: { doc: SharedDocument; token: strin
         </div>
 
         <p className="text-xs leading-relaxed text-navy/70">
-          {DOCUMENT_KIND_LABEL[doc.documentKind]}: {doc.documentNumber ?? "-"}
+          {label(DOCUMENT_KIND_LABEL[doc.documentKind])}: {doc.documentNumber ?? "-"}
           <br />
           Date: {formatDocumentDateTime(doc.dateLabel)}
           {doc.includeBusinessInfo && (
