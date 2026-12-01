@@ -52,6 +52,24 @@ export function DeliveryNoteView({ doc, token }: { doc: SharedDeliveryNote; toke
           )}
         </p>
 
+        {(doc.goods ?? []).length > 0 && (
+          <>
+            <div className="my-3 border-t border-dashed border-navy/20" />
+            <p className="text-[11px] font-extrabold tracking-wide uppercase text-navy/50">Goods</p>
+            <div className="mt-1 divide-y divide-dotted divide-navy/15">
+              {(doc.goods ?? []).map((good, index) => (
+                <div key={index} className="flex items-baseline justify-between gap-3 py-1.5">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-navy">{good.name}</p>
+                    {good.detail && <p className="text-[11px] text-navy/50">{good.detail}</p>}
+                  </div>
+                  <p className="flex-none text-xs font-bold text-navy">{good.quantity}</p>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
         {doc.riderName &&
           [
             { name: doc.riderName, phone: doc.riderPhone, company: doc.riderCompany, vehicleDescription: doc.riderVehicleDescription },
