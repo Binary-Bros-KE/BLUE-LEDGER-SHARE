@@ -52,39 +52,37 @@ export function DeliveryNoteView({ doc, token }: { doc: SharedDeliveryNote; toke
           )}
         </p>
 
-        {doc.riderName && (
-          <>
-            <div className="my-3 border-t border-dashed border-navy/20" />
-            <p className="text-[11px] font-extrabold tracking-wide uppercase text-navy/50">Rider</p>
-            <p className="mt-1 text-xs leading-relaxed text-navy/70">
-              <span className="font-bold text-navy">{doc.riderName}</span>
-              {doc.riderPhone && (
-                <>
-                  <br />
-                  {doc.riderPhone}
-                </>
-              )}
-              {doc.riderCompany && (
-                <>
-                  <br />
-                  {doc.riderCompany}
-                </>
-              )}
-              {doc.riderVehicleDescription && (
-                <>
-                  <br />
-                  {doc.riderVehicleDescription}
-                </>
-              )}
-              {(doc.otherRiders ?? []).map((other) => (
-                <span key={other}>
-                  <br />
-                  Also: <span className="font-bold text-navy">{other}</span>
-                </span>
-              ))}
-            </p>
-          </>
-        )}
+        {doc.riderName &&
+          [
+            { name: doc.riderName, phone: doc.riderPhone, company: doc.riderCompany, vehicleDescription: doc.riderVehicleDescription },
+            ...(doc.otherRiderDetails ?? []),
+          ].map((rider, index, all) => (
+            <div key={index}>
+              <div className="my-3 border-t border-dashed border-navy/20" />
+              <p className="text-[11px] font-extrabold tracking-wide uppercase text-navy/50">{all.length > 1 ? `Rider ${index + 1}` : "Rider"}</p>
+              <p className="mt-1 text-xs leading-relaxed text-navy/70">
+                <span className="font-bold text-navy">{rider.name}</span>
+                {rider.phone && (
+                  <>
+                    <br />
+                    {rider.phone}
+                  </>
+                )}
+                {rider.company && (
+                  <>
+                    <br />
+                    {rider.company}
+                  </>
+                )}
+                {rider.vehicleDescription && (
+                  <>
+                    <br />
+                    {rider.vehicleDescription}
+                  </>
+                )}
+              </p>
+            </div>
+          ))}
 
         <div className="my-3 border-t border-dashed border-navy/20" />
         <p className="text-center text-xs text-navy/50">No pricing shown — see the {doc.sourceDocumentLabel.toLowerCase()} for payment details.</p>

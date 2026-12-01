@@ -118,8 +118,8 @@ export type SharedDeliveryNote = {
   riderPhone: string | null;
   riderCompany: string | null;
   riderVehicleDescription: string | null;
-  /** Riders going out with the main one, "Name · phone" (absent from an older server). */
-  otherRiders?: string[];
+  /** Riders going out with the main one, in full (absent from an older server). */
+  otherRiderDetails?: Array<{ name: string; phone: string | null; company: string | null; vehicleDescription: string | null }>;
   isDelivered: boolean;
   deliveredAt: string | null;
 };
