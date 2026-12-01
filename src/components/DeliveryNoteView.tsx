@@ -76,6 +76,12 @@ export function DeliveryNoteView({ doc, token }: { doc: SharedDeliveryNote; toke
                   {doc.riderVehicleDescription}
                 </>
               )}
+              {(doc.otherRiders ?? []).map((other) => (
+                <span key={other}>
+                  <br />
+                  Also: <span className="font-bold text-navy">{other}</span>
+                </span>
+              ))}
             </p>
           </>
         )}
