@@ -1,3 +1,4 @@
+import { redactDocumentStorefront } from "@/lib/document-privacy";
 import { relabeler } from "@/lib/custom-profiles";
 import { formatDocumentDate, formatDocumentDateTime } from "@/lib/date";
 import { groupItemsBySections } from "@/lib/document-sections";
@@ -28,7 +29,8 @@ function formatStatus(status: string): string {
   return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export function DocumentView({ doc, token }: { doc: SharedDocument & { customProfiles?: string[] }; token: string }) {
+export function DocumentView({ doc: sourceDoc, token }: { doc: SharedDocument & { customProfiles?: string[] }; token: string }) {
+  const doc = redactDocumentStorefront(sourceDoc, sourceDoc.customProfiles);
   // The business's own wording for this page's labels only, never the document's data.
   const label = relabeler(doc.customProfiles);
   const money = (cents: number | null) => (cents === null ? "-" : formatCents(cents, doc.currency));
@@ -38,12 +40,12 @@ export function DocumentView({ doc, token }: { doc: SharedDocument & { customPro
   return (
     <div className="mx-auto max-w-md px-4 py-8">
       <div className="print-doc rounded-lg border border-dashed border-navy/20 bg-white p-6 font-mono text-sm text-navy shadow-sm">
-        <div className="text-center">
+        {doc.businessName && <div className="text-center">
           <p className="text-base font-extrabold">{doc.businessName}</p>
           {doc.physicalAddress && <p className="text-xs text-navy/60">{doc.physicalAddress}</p>}
           {doc.primaryPhone && <p className="text-xs text-navy/60">{doc.primaryPhone}</p>}
           {doc.receiptHeader && <p className="mt-1 text-xs text-navy/60">{doc.receiptHeader}</p>}
-        </div>
+        </div>}
 
         <div className="my-3 flex items-center justify-between border-t border-dashed border-navy/20 pt-3">
           <span className="text-xs font-extrabold tracking-wide uppercase">{label(DOCUMENT_KIND_LABEL[doc.documentKind])}</span>
