@@ -1,8 +1,22 @@
+import { hasProfileFeature } from "@/lib/custom-profiles";
 import type { SharedDeliveryNote } from "@/lib/types";
 import { DocumentActions } from "./DocumentActions";
+import { FormDeliveryNote } from "./FormDeliveryNote";
 
-export function DeliveryNoteView({ doc, token }: { doc: SharedDeliveryNote; token: string }) {
+export function DeliveryNoteView({ doc, token }: { doc: SharedDeliveryNote & { customProfiles?: string[] }; token: string }) {
   const townCountry = [doc.town, doc.country].filter(Boolean).join(", ");
+
+  // The business's own delivery-note form (custom profile feature "formDeliveryNote").
+  if (hasProfileFeature(doc.customProfiles, "formDeliveryNote")) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-8">
+        <div className="print-doc rounded-lg bg-white p-5 shadow-sm">
+          <FormDeliveryNote note={doc} />
+        </div>
+        <DocumentActions token={token} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md px-4 py-8">

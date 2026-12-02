@@ -102,6 +102,9 @@ export type SharedDocument = {
  * DESKTOP's own DeliveryNoteViewModel. */
 export type SharedDeliveryNote = {
   documentKind: "delivery_note";
+  /** The document's customer, and a Customer Order Request's planned delivery date (absent from an older server). */
+  customerName?: string | null;
+  plannedDeliveryDate?: string | null;
   businessName: string;
   physicalAddress: string | null;
   primaryPhone: string | null;
