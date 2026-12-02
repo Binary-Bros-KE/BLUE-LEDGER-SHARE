@@ -106,7 +106,7 @@ export type SharedDeliveryNote = {
   customerName?: string | null;
   plannedDeliveryDate?: string | null;
   /** Logistic Details entered when the goods were dispatched (absent from an older server). */
-  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string } | null;
+  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string; customerPhone?: string; customerPhone2?: string; contactPhone?: string; contactPhone2?: string } | null;
   businessName: string;
   physicalAddress: string | null;
   primaryPhone: string | null;
