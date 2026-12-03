@@ -1,3 +1,4 @@
+import { skylightPaymentDeadline } from "@/lib/skylight-payment-deadline";
 import { presentDocumentPrices } from "@/lib/document-prices";
 import { redactDocumentStorefront } from "@/lib/document-privacy";
 import { relabeler } from "@/lib/custom-profiles";
@@ -36,7 +37,8 @@ export function DocumentView({ doc: sourceDoc, token }: { doc: SharedDocument & 
   const label = relabeler(doc.customProfiles);
   const money = (cents: number | null) => (cents === null ? "-" : formatCents(cents, doc.currency));
   const status = doc.paymentStatus ?? doc.quotationStatus;
-  const statusTone = status ? (STATUS_TONE[status] ?? "border-navy/30 text-navy/50") : null;
+  const deadline = doc.documentKind === "invoice" ? skylightPaymentDeadline(doc.customProfiles, doc.paymentStatus ?? "", doc.dueDate, doc.balanceDueCents) : null;
+  const statusTone = deadline ? (deadline.overdue ? "border-red-900 bg-red-900 text-white" : "border-blue bg-blue text-white") : status ? (STATUS_TONE[status] ?? "border-navy/30 text-navy/50") : null;
 
   return (
     <div className="mx-auto max-w-md px-4 py-8">
@@ -52,7 +54,7 @@ export function DocumentView({ doc: sourceDoc, token }: { doc: SharedDocument & 
           <span className="text-xs font-extrabold tracking-wide uppercase">{label(DOCUMENT_KIND_LABEL[doc.documentKind])}</span>
           {status && statusTone && (
             <span className={`rounded-full border border-dashed px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${statusTone}`}>
-              {formatStatus(status)}
+              {deadline?.label ?? formatStatus(status)}
             </span>
           )}
         </div>

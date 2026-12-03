@@ -1,3 +1,4 @@
+import { skylightPaymentDeadline } from "@/lib/skylight-payment-deadline";
 import { redactDocumentStorefront } from "@/lib/document-privacy";
 import { relabeler } from "@/lib/custom-profiles";
 import { formatCents } from "@/lib/money";
@@ -68,8 +69,8 @@ export function StatementView({ doc: sourceDoc, token }: { doc: SharedStatement 
               <div key={invoice.id} className={index < doc.invoices.length - 1 ? "border-b border-dashed border-navy/10 pb-3" : ""}>
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-bold">{invoice.invoiceNumber ?? "-"}</p>
-                  <span className={`rounded-full border border-dashed px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${STATUS_TONE[invoice.paymentStatus] ?? "border-navy/30 text-navy/50"}`}>
-                    {formatStatus(invoice.paymentStatus)}
+                  <span className={`rounded-full border border-dashed px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${skylightPaymentDeadline(doc.customProfiles, invoice.paymentStatus, invoice.dueDate, invoice.balanceDueCents) ? (skylightPaymentDeadline(doc.customProfiles, invoice.paymentStatus, invoice.dueDate, invoice.balanceDueCents)!.overdue ? "border-red-900 bg-red-900 text-white" : "border-blue bg-blue text-white") : STATUS_TONE[invoice.paymentStatus] ?? "border-navy/30 text-navy/50"}`}>
+                    {skylightPaymentDeadline(doc.customProfiles, invoice.paymentStatus, invoice.dueDate, invoice.balanceDueCents)?.label ?? formatStatus(invoice.paymentStatus)}
                   </span>
                 </div>
                 <p className="text-xs text-navy/50">Due {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "-"}</p>
