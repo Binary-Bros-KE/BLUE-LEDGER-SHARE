@@ -1,3 +1,4 @@
+import { presentDocumentPrices } from "@/lib/document-prices";
 import { redactDocumentStorefront } from "@/lib/document-privacy";
 import { relabeler } from "@/lib/custom-profiles";
 import { formatDocumentDate, formatDocumentDateTime } from "@/lib/date";
@@ -30,7 +31,7 @@ function formatStatus(status: string): string {
 }
 
 export function DocumentView({ doc: sourceDoc, token }: { doc: SharedDocument & { customProfiles?: string[] }; token: string }) {
-  const doc = redactDocumentStorefront(sourceDoc, sourceDoc.customProfiles);
+  const doc = presentDocumentPrices(redactDocumentStorefront(sourceDoc, sourceDoc.customProfiles));
   // The business's own wording for this page's labels only, never the document's data.
   const label = relabeler(doc.customProfiles);
   const money = (cents: number | null) => (cents === null ? "-" : formatCents(cents, doc.currency));
@@ -100,7 +101,7 @@ export function DocumentView({ doc: sourceDoc, token }: { doc: SharedDocument & 
                     <div className="min-w-0">
                       <p className="truncate font-bold">{item.name}</p>
                       <p className="text-xs text-navy/50">
-                        {item.quantity} x {money(item.unitPriceCents)}
+                        {item.quantity} x {money(item.unitPriceCents)}{item.discountAmountCents > 0 && ` - ${money(item.discountAmountCents)} discount`}
                       </p>
                     </div>
                     <p className="flex-none font-bold">{money(item.lineTotalCents)}</p>
@@ -120,7 +121,7 @@ export function DocumentView({ doc: sourceDoc, token }: { doc: SharedDocument & 
               <div className="min-w-0">
                 <p className="truncate font-bold">{item.name}</p>
                 <p className="text-xs text-navy/50">
-                  {item.quantity} x {money(item.unitPriceCents)}
+                  {item.quantity} x {money(item.unitPriceCents)}{item.discountAmountCents > 0 && ` - ${money(item.discountAmountCents)} discount`}
                 </p>
               </div>
               <p className="flex-none font-bold">{money(item.lineTotalCents)}</p>
