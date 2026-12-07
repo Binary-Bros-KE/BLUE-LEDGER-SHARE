@@ -1,7 +1,7 @@
 import { skylightPaymentDeadline } from "@/lib/skylight-payment-deadline";
 import { presentDocumentPrices } from "@/lib/document-prices";
 import { redactDocumentStorefront } from "@/lib/document-privacy";
-import { relabeler } from "@/lib/custom-profiles";
+import { invoiceNotesLabel, relabeler } from "@/lib/custom-profiles";
 import { formatDocumentDate, formatDocumentDateTime } from "@/lib/date";
 import { groupItemsBySections } from "@/lib/document-sections";
 import { formatCents } from "@/lib/money";
@@ -235,7 +235,7 @@ export function DocumentView({ doc: sourceDoc, token }: { doc: SharedDocument & 
         {doc.notes && (
           <>
             <div className="my-3 border-t border-dashed border-navy/20" />
-            <p className="mb-1 text-[10px] font-extrabold tracking-wide text-navy/50 uppercase">Notes</p>
+            <p className="mb-1 text-[10px] font-extrabold tracking-wide text-navy/50 uppercase">{doc.documentKind === "invoice" ? invoiceNotesLabel(doc.customProfiles) : "Notes"}</p>
             <p className="whitespace-pre-line text-xs">{doc.notes}</p>
           </>
         )}
