@@ -1,7 +1,5 @@
 import type { SharedResult } from "./types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 /** SERVER hands back a distinct status per real cause (see share-service.ts): 410 means the
  * ShareLink row itself is gone or past its expiresAt, 404 means the link is fine but the document it
  * points to no longer exists (e.g. a sale was deleted), anything else is treated as a transient
@@ -18,18 +16,16 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Runs server-side (this page is a Server Component) — no auth header, no token storage, the token
- * in the URL IS the whole request. `cache: "no-store"`: every visit must see the document's current
- * state, never a stale cached copy. One retry after a short delay covers the "request landed exactly
- * while the API was restarting" case without making a genuinely expired/missing link look retryable. */
+/** Runs in the browser. Goes through this site's own /api/share/<token> (a Cloudflare Pages Function,
+ * functions/api/share/[token].js) to SERVER's GET /share/:token, so the API needs no CORS entry for
+ * this domain. No auth header, no token storage: the token in the URL IS the whole request.
+ * `cache: "no-store"`: every visit must see the document's current state. One retry after a short
+ * delay covers the "request landed exactly while the API was restarting" case without making a
+ * genuinely expired/missing link look retryable. */
 export async function getSharedDocument(token: string): Promise<SharedDocumentOutcome> {
-  if (!API_URL) {
-    throw new Error("NEXT_PUBLIC_API_URL is not configured");
-  }
-
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(`${API_URL}/share/${encodeURIComponent(token)}`, { cache: "no-store" });
+      const res = await fetch(`/api/share/${encodeURIComponent(token)}`, { cache: "no-store" });
       if (res.status === 410) return { status: "expired" };
       if (res.status === 404) return { status: "not_found" };
       if (res.ok) return { status: "ok", doc: (await res.json()) as SharedResult };
